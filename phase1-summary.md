@@ -1,50 +1,29 @@
-# Phase 1 Summary — ERP AI Delay Risk Prediction System
+# Delay risk | Evidence and deployment review
 
-## What Phase 1 Built
+**December 16, 2026 · v1.1** · [Project overview](README.md)
 
-Phase 1 delivered a production-deployed AI system that scores open ERP orders for shipment delay risk before the delay happens. The stack includes:
+## What can be inspected
 
-- **FastAPI inference service** — real-time (`POST /predict`) and batch (`POST /predict/batch`) scoring with Pydantic schema validation
-- **scikit-learn RandomForest classifier** — trained on domain-informed ERP features (lead time, ATP, supplier reliability, customer backlog, AR risk)
-- **Streamlit executive dashboard** — auth-protected, role-ready UI for single-order and batch scoring with ERP-style KPIs
-- **Batch scoring pipeline** — CSV-driven workflow for nightly open-order book scoring
-- **Docker containers** — separate API and dashboard images deployed to **Google Cloud Run**
-- **Model artifact** — `models/delay_model.pkl` loaded at container startup
+- [API routes](app/main.py) cover health, individual scoring, batch scoring and monitoring.
+- [Feature preparation and scoring](src/api.py) show order identifiers excluded from model features and columns aligned with the training schema.
+- [Migration design](docs/azure-migration-architecture.md) describes a target environment.
 
-Live deployment: [github.com/Tmgilliam/erp-ai-delay-risk](https://github.com/Tmgilliam/erp-ai-delay-risk)
+## Verify before claiming deployment
 
-## What Phase 1 Proves
+Start the service using the local instructions in the README. Use only a trusted model artifact and synthetic orders. Record the code revision, model version, test date and environment.
 
-Phase 1 is not a notebook exercise. It demonstrates:
+1. Check the local health route and inspect the generated schema at `http://127.0.0.1:8001/docs`. If startup fails, record the dependency or model-loading error.
+2. Score one synthetic order alone and in a batch. Verify matching identifiers, probability within 0 to 1 and consistent flags. Submit a malformed quantity and confirm rejection.
+3. For a hosted claim, attach a sanitized revision record from the provider, a dated response from that revision, an authorization test and a rollback result. Keep private endpoints and account identifiers out of public artifacts.
 
-1. **Domain-informed feature engineering** — features reflect operational drivers Dr. Gilliam managed in healthcare manufacturing (lead time variance, inventory coverage, supplier reliability), not generic tabular columns
-2. **Production API design** — schema validation, health checks, OpenAPI docs, dual scoring modes
-3. **Executive-facing delivery** — a dashboard operations leadership can open before a planning call, not a Jupyter output
-4. **Cloud-native deployment** — containerized, stateless, horizontally scalable on Cloud Run
+| Platform | Proposed service | Evidence to collect |
+|---|---|---|
+| AWS | App Runner | Service revision and a synthetic prediction |
+| Azure | Container Apps | Active revision and a synthetic prediction |
+| Google Cloud | Cloud Run | Traffic allocation, revision and a synthetic prediction |
 
-The model evaluation focused on operational reliability: consistent feature alignment between training and inference, not just leaderboard metrics.
+These are design alternatives. A repository URL cannot verify a running service. The earlier Cloud Run deployment statement remains unconfirmed. No production availability, commercial use or financial impact is asserted.
 
-## MTP Context
+## Change record
 
-This folder (`MTP-Projects/erp-ai-delay-risk`) is the **local working and portfolio layer**. It mirrors the GitHub codebase for development and adds Phase 2 artifacts the public repo does not carry:
-
-- Azure migration architecture documentation
-- Model drift monitoring module
-- Executive dashboard upgrade
-- Interview-ready portfolio packaging (case study, talk tracks, resume bullets)
-- Architecture Decision Records
-
-GitHub remains the public-facing, deployed version. MTP-Projects is where portfolio depth and Phase 2 evolution live.
-
-## Phase 1 Technical Inventory
-
-| Component | Location | Status |
-|-----------|----------|--------|
-| Inference API | `app/main.py` (MTP) / `src/api.py` (GitHub) | Deployed |
-| Model loader | `app/model.py` | Deployed |
-| Schemas | `app/schemas.py` | Deployed |
-| Dashboard | `dashboard/app.py` (MTP) / `src/dashboard.py` (GitHub) | Deployed |
-| Batch pipeline | `pipelines/batch_score.py` | Deployed |
-| Training data | `data/open_orders_train.csv` | 5,000 records |
-| Model | `models/delay_model.pkl` | RandomForest, 300 estimators |
-| Containers | `Dockerfile.api`, `Dockerfile.dashboard` | Cloud Run |
+v1.1 separates implemented scoring interfaces from hosted verification and replaces the circular deployment link. The prior history remains in Git.

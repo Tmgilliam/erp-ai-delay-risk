@@ -1,15 +1,30 @@
-# ERP AI — Delay Risk Prediction System
+# ERP AI Delay Risk | Which orders need a second look?
 
-**MTP Working Copy** | Dr. Tatianna Gilliam, Cloud & AI Architect (AZ-305 | AI-102 | AZ-104)
+A production planner opens the order book before the morning meeting. Which orders deserve a call to purchasing? This project scores delay risk so the planner can check availability, supplier reliability and promised dates before changing a commitment.
 
-> **Public repo:** [github.com/Tmgilliam/erp-ai-delay-risk](https://github.com/Tmgilliam/erp-ai-delay-risk)  
-> This folder is the local working and portfolio layer. GitHub is the public-facing, deployed version.
+**Portfolio implementation · In review** | [Architecture and limitations](https://tmgilliam.github.io/docs/ai-ml-systems/erp-delay-risk) · [Deployment evidence checklist](phase1-summary.md)
 
----
+## Follow an order
 
-## Phase 1 Summary
+```mermaid
+flowchart TD
+  A[Open ERP orders] --> B[Validate input fields]
+  B --> C[Align model features]
+  C --> D[Score delay risk]
+  D --> E{Planner review}
+  E --> F[Check stock and lead time]
+  E --> G[Keep current plan]
+```
 
-Phase 1 delivered a production-deployed AI system that predicts shipment delay risk for open ERP orders. A FastAPI inference service (real-time + batch scoring), Streamlit executive dashboard, scikit-learn classifier with domain-informed features, and Docker containers deployed to Google Cloud Run. See [phase1-summary.md](phase1-summary.md) for full inventory.
+| Decision | Measure | Evidence boundary |
+|---|---|---|
+| Which orders should a planner inspect? | Flagged orders per batch | A model flag needs review before action. |
+| How many late orders did we catch? | Recall on a dated holdout | Requires observed shipment outcomes. |
+| How much work did we add? | False alerts per 100 orders | Compare against the existing review process. |
+
+The [FastAPI service](app/main.py) exposes single and batch prediction routes. The [scoring implementation](src/api.py) returns a probability and a flag. These are code paths. A production endpoint, model performance and customer savings have not been verified here.
+
+**Dr. Tatianna Gilliam** · Manufacturing ERP, cloud architecture and applied AI
 
 ## Phase 2 Additions
 
@@ -80,7 +95,7 @@ Defaults unchanged: `ENTRA_AUTH_ENABLED=false`, `AUTH_MODE=env`. See [docs/entra
 | GCP Enterprise Data Pipeline | [gcp-enterprise-data-pipeline](https://github.com/Tmgilliam/gcp-enterprise-data-pipeline) | BigQuery medallion, Vertex AI Feature Store, ML training pipelines |
 | GCP Microservices + Apigee | [gcp-microservices-api-gateway](https://github.com/Tmgilliam/gcp-microservices-api-gateway) | Service decomposition, API gateway governance, circuit breaker |
 
-See [docs/gcp-platform-roadmap.md](docs/gcp-platform-roadmap.md) for how these projects feed the same delay risk model at enterprise scale. Phase 1 trained locally; Phase 6+ is the data platform and microservices infrastructure underneath production inference.
+See [docs/gcp-platform-roadmap.md](docs/gcp-platform-roadmap.md) for how these projects feed the same delay risk model at enterprise scale. Phase 1 trained locally; Phase 6+ is the data platform and microservices infrastructure for a proposed inference platform.
 
 ## Project Structure
 
@@ -128,7 +143,7 @@ erp-ai-delay-risk/
 │   ├── case-study.md
 │   ├── interview-talk-track.md
 │   └── resume-bullets.md
-├── src/                           # Original GitHub layout (Cloud Run deployment)
+├── src/                           # Original GitHub layout (Cloud Run target)
 ├── models/                        # Trained model artifact
 ├── data/                          # Training and scoring sample data
 └── requirements.txt
@@ -147,7 +162,7 @@ python monitoring/seed_scoring_history.py
 docker compose -f docker-compose.mtp.yml up --build
 
 # Option B — Manual
-uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
+uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload
 # separate terminal:
 set DASH_USER=demo@erp-ai.local
 set DASH_PASS=demo1234
@@ -174,9 +189,3 @@ curl http://127.0.0.1:8001/monitoring/scoring-history
 | `GET` | `/docs` | OpenAPI documentation |
 | `POST` | `/score_order` | Legacy alias for `/predict` |
 | `POST` | `/batch_score` | Legacy alias for `/predict/batch` |
-
-## MTP Note
-
-This is the **local working and portfolio layer**. It mirrors the GitHub codebase and adds Phase 2 artifacts (Azure architecture, drift monitoring, executive dashboard upgrade, portfolio packaging) that the public repo does not carry. GitHub remains the deployed, public-facing version.
-
-**Owner positioning:** *"I didn't model delay risk from the outside — I spent years inside the system that generates it."*
